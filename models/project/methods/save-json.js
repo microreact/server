@@ -1,3 +1,7 @@
+const { ApiError } = require("next/dist/server/api-utils");
+const { defaultView, isLegacyProject, schemaUrl, upgradeProject } = require("microreact-viewer/schema");
+
+const validateProjectDocument = require("../../../utils/project-document");
 const FileStorage = require("../../../services/file-storage");
 
 const { projectSchemaVersion } = require("../schema");
@@ -25,12 +29,25 @@ async function saveInlineFilesInStorage(projectJson) {
 }
 
 module.exports = async function saveJson(projectJson) {
-  await saveInlineFilesInStorage(projectJson);
+  if (!projectJson || typeof projectJson !== "object" || Array.isArray(projectJson)) {
+    throw new ApiError(400, "Expected a Microreact project document.");
+  }
 
-  this.json = projectJson;
+  const project = upgradeProject(projectJson);
+  if (project === projectJson && project.schema === schemaUrl && isLegacyProject(projectJson)) {
+    throw new ApiError(400, "Saved views with different dataset definitions must use the same datasets and joins before saving.");
+  }
 
-  this.numEntries = projectJson.meta.size || 0;
+  const errors = validateProjectDocument(project);
+  if (errors.length) {
+    throw new ApiError(400, `${errors[0].property} ${errors[0].message}`);
+  }
 
+  const { _, ...document } = project; // API response metadata is not stored.
+  await saveInlineFilesInStorage(document);
+
+  this.json = document;
+  this.numEntries = defaultView(document).meta.size ?? projectJson.meta?.size ?? 0;
   this.version = projectSchemaVersion;
 
   return this.save();

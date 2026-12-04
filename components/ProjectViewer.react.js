@@ -5,6 +5,7 @@ import IconButton from "@mui/material/IconButton";
 import PropTypes from "prop-types";
 import React from "react";
 import MenuIcon from "@mui/icons-material/Menu";
+import Swal from "sweetalert2";
 
 import MicroreactViewer, { utils as ViewerUtils, UiIconButton, selectors as viewerSelectors, store as viewerStore, actions as viewerActions } from "microreact-viewer/index";
 import * as metaActions from "microreact-viewer/actions/meta.js";
@@ -123,7 +124,8 @@ class ProjectViewer extends React.PureComponent {
           Projects.saveProjectOnServer(projectJson)
             .then((savedProjectProps) => this.setSavedProjectProps(savedProjectProps, projectJson))
         );
-      });
+      })
+      .catch((error) => Swal.fire("Could not copy the project", error.message, "error"));
   }
 
   setSavedProjectProps = (savedProjectProps, projectJson) => {

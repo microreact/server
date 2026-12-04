@@ -1,7 +1,5 @@
 import { ApiError } from "next/dist/server/api-utils";
-import jsonschema from "jsonschema";
-
-import schema from "../../../public/schema/v1";
+import validateProjectDocument from "../../../utils/project-document";
 
 export const config = {
   api: {
@@ -16,20 +14,6 @@ export default async function (req, res) {
     throw new ApiError(400, "Invalid request");
   }
 
-  const validator = new jsonschema.Validator();
-  const result = validator.validate(
-    req.body,
-    schema,
-  );
-
-  res.json({
-    valid: result.valid,
-    errors: result.errors.map((x) => ({
-      path: x.path,
-      property: x.property,
-      message: x.message,
-      name: x.name,
-      argument: x.argument,
-    })),
-  });
+  const errors = validateProjectDocument(req.body);
+  res.json({ valid: errors.length === 0, errors });
 }

@@ -58,13 +58,16 @@ async function handler(req, res) {
     }
   }
 
-  const jsonDocument = await ProjectsService.toViewerJson(projectModel);
-
-  jsonDocument.meta = jsonDocument.meta || {};
-  jsonDocument.meta.createdAt = projectModel.createdAt.toISOString();
-  jsonDocument.meta.updatedAt = projectModel.updatedAt.toISOString();
-
-  jsonDocument._ = projectModel.getProjectProps(user);
+  const project = await ProjectsService.toViewerJson(projectModel);
+  const jsonDocument = {
+    ...project,
+    meta: {
+      ...project.meta,
+      createdAt: projectModel.createdAt.toISOString(),
+      updatedAt: projectModel.updatedAt.toISOString(),
+    },
+    _: projectModel.getProjectProps(user),
+  };
 
   projectModel.updateStats();
   await projectModel.save();

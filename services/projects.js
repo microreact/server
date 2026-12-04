@@ -2,9 +2,14 @@ import { ApiError } from "next/dist/server/api-utils";
 import Slugs from "cgps-application-server/utils/slugs";
 
 import createMicroreactDocument from "microreact.js";
+import { defaultView, upgradeProject } from "microreact-viewer/schema";
 
 import databaseService, { isValidObjectId } from "./database";
 import findUserTeamIds from "./users/find-user-team-ids";
+
+function getProjectImage(project) {
+  return defaultView(project)?.meta?.image || project.image || project.meta?.image;
+}
 
 /**
  * Finds a project documents by project ID or project slug.
@@ -37,8 +42,12 @@ async function findProjectDocuments(query, user) {
       "createdAt": 1,
       "folder": 1,
       "id": 1,
+      "json.image": 1,
       "json.meta.description": 1,
+      "json.meta.image": 1,
       "json.meta.name": 1,
+      "json.views.default": 1,
+      "json.views.meta.image": 1,
       "owner": 1,
       "shares": 1,
       "starred": 1,
@@ -59,7 +68,7 @@ async function findProjectDocuments(query, user) {
         "id": projectDoc.id,
         "name": projectDoc.json.meta.name,
         "description": projectDoc.json.meta.description,
-        "image": projectDoc.json.image,
+        "image": getProjectImage(projectDoc.json),
         "createdAt": projectDoc.createdAt,
         "updatedAt": projectDoc.updatedAt,
         "role": role,
@@ -114,14 +123,16 @@ export async function getProjectMetadata(projectIdOrSlug) {
       "json.meta.image": 1,
       "json.meta.name": 1,
       "json.meta.description": 1,
+      "json.views.default": 1,
+      "json.views.meta.image": 1,
     },
   );
 
   if (projectDocument) {
     return {
-      image: projectDocument.json.image || projectDocument.json.meta.image,
+      image: getProjectImage(projectDocument.json),
       name: projectDocument.json.meta.name,
-      description: projectDocument.json.description,
+      description: projectDocument.json.meta.description ?? projectDocument.json.description,
     };
   }
   else {
@@ -172,7 +183,7 @@ export async function findTeamProjects(team, user) {
 
 export async function toViewerJson(projectModel) {
   if (projectModel.version > 1) {
-    return projectModel.json;
+    return upgradeProject(projectModel.json);
   }
 
   // Version 1 are projects from Microreact IV
@@ -205,7 +216,7 @@ export async function toViewerJson(projectModel) {
     }
   }
 
-  return json;
+  return upgradeProject(json);
 }
 
 export async function findOrCreateUserFolder(user, folderIdOrName) {

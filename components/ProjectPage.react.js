@@ -42,10 +42,7 @@ class ProjectPage extends React.Component {
           "actions": publicRuntimeConfig.downloadActions,
           "theme": theme,
         };
-        if (this.props.query) {
-          projectJson.query = this.props.query;
-        }
-        ViewerStore.dispatch(actions.load(projectJson));
+        ViewerStore.dispatch(actions.load(projectJson, this.props.query));
         return projectJson._;
       })
       .then(

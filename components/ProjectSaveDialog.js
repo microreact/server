@@ -134,7 +134,10 @@ function getInitialState() {
   return {
     name: presentState.meta.name || "Unnamed Project",
     description: presentState.meta.description || "",
-    jsonDataPromise: ViewerStore.dispatch(viewerActions.save()),
+    jsonDataPromise: ViewerStore.dispatch(viewerActions.save()).then(
+      (project) => ({ project }),
+      (error) => ({ error }),
+    ),
   };
 }
 
@@ -157,7 +160,10 @@ class ProjectSaveDialog extends React.PureComponent {
   state = null
 
   createProjectDocument = async () => {
-    const project = await this.state.jsonDataPromise;
+    const { project, error } = await this.state.jsonDataPromise;
+    if (error) {
+      throw error;
+    }
     project.meta.name = this.state.name;
     project.meta.description = this.state.description;
     return project;
@@ -180,7 +186,8 @@ class ProjectSaveDialog extends React.PureComponent {
           `${data.meta.name ?? "Unnamed Project"}.microreact`,
           "application/json",
         );
-      });
+      })
+      .catch((error) => this.setState({ savingMode: "error", savingError: error }));
   }
 
   handleLocalStorage = () => {

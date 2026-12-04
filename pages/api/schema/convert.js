@@ -1,5 +1,6 @@
 import { ApiError } from "next/dist/server/api-utils";
 import createMicroreactDocument from "microreact.js";
+import { upgradeProject } from "microreact-viewer/schema";
 
 export const config = {
   api: {
@@ -14,14 +15,6 @@ export default async function (req, res) {
     throw new ApiError(400, "Invalid request");
   }
 
-  if (req.body.schema) {
-    const { schema } = require("microreact-viewer");
-    res.json(
-      schema(req.body)
-    );
-  }
-  else {
-    const json = await createMicroreactDocument(req.body);
-    res.json(json);
-  }
+  const project = req.body.schema ? req.body : await createMicroreactDocument(req.body);
+  return res.json(upgradeProject(project));
 }
